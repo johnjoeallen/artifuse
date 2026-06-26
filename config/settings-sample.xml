@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0
+                              https://maven.apache.org/xsd/settings-1.2.0.xsd">
+
+  <profiles>
+    <profile>
+      <id>artifuse</id>
+      <repositories>
+        <repository>
+          <id>artifuse</id>
+          <url>http://localhost:8080/repository/maven</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>true</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository>
+          <id>artifuse-plugins</id>
+          <url>http://localhost:8080/repository/maven</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+
+  <activeProfiles>
+    <activeProfile>artifuse</activeProfile>
+  </activeProfiles>
+
+  <!--
+    Mirror block — routes all external repository traffic through ArtiFuse.
+    Use this instead of the profile above if you want to intercept requests
+    that projects declare in their own pom.xml rather than relying on settings.
+    Comment out the <profiles> and <activeProfiles> sections above if using this.
+
+  <mirrors>
+    <mirror>
+      <id>artifuse</id>
+      <name>ArtiFuse</name>
+      <url>http://localhost:8080/repository/maven</url>
+      <mirrorOf>*</mirrorOf>
+    </mirror>
+  </mirrors>
+  -->
+
+</settings>
