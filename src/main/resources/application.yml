@@ -1,0 +1,39 @@
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/artifuse-db;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+  h2:
+    console:
+      enabled: false
+
+artifuse:
+  cache-dir: ./data/cache
+  upstreams:
+    - id: central
+      type: maven
+      url: https://repo1.maven.org/maven2
+      order: 10
+      failure-ttl: PT10M
+      gone-ttl: PT6H
+    - id: internal-artifactory
+      type: artifactory
+      url: https://repo.company.com/artifactory
+      repository: libs-release
+      order: 20
+      failure-ttl: PT10M
+      gone-ttl: PT6H
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    ie.bitstep.artifuse: DEBUG
