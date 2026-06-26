@@ -36,6 +36,7 @@ jobs:
           chmod +x dist/artifuse.sh
           cp config/application-sample.yml dist/config/
           cp config/settings-sample.xml dist/config/
+          cp config/config.md dist/config/
           cd dist && zip -r ../artifuse-${VERSION}.zip .
 
       - name: Create GitHub release
