@@ -11,7 +11,7 @@ server:
 artifuse:
   # Directory where artifact bytes are cached on disk.
   # The directory is created automatically if it does not exist.
-  cache-dir: ./data/cache
+  cache-dir: ~/.artifuse/cache
 
   upstreams:
 
@@ -41,7 +41,7 @@ artifuse:
 # Safe to delete; ArtiFuse will recreate it on next start (losing suppression history).
 spring:
   datasource:
-    url: jdbc:h2:file:./data/artifuse-db;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:~/.artifuse/db;AUTO_SERVER=TRUE
     driver-class-name: org.h2.Driver
     username: sa
     password: ""

@@ -163,13 +163,13 @@ mvn test
 ## Cache layout
 
 ```
-data/
+~/.artifuse/
   cache/                  # artifact bytes — directory mirrors Maven path
     com/example/demo/
       1.0.0/
         demo-1.0.0.jar
         demo-1.0.0.pom
-  artifuse-db.mv.db       # H2 database — artifact index, failure/gone TTL records
+  db.mv.db                # H2 database — artifact index, failure/gone TTL records
 ```
 
 The cache directory is safe to wipe. ArtiFuse will re-fetch everything from upstreams. The H2 database holds only index and suppression state, not artifact bytes — deleting it resets all TTL suppression and upstream-source memory.

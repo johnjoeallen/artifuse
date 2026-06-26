@@ -29,7 +29,7 @@ public class CacheService {
     private final JdbcTemplate jdbc;
 
     public CacheService(ArtifuseProperties properties, JdbcTemplate jdbc) {
-        this.cacheDir = Path.of(properties.getCacheDir());
+        this.cacheDir = expandHome(properties.getCacheDir());
         this.jdbc = jdbc;
         try {
             Files.createDirectories(this.cacheDir);
@@ -176,5 +176,12 @@ public class CacheService {
         // Normalize the path to prevent directory traversal
         String normalized = artifactPath.startsWith("/") ? artifactPath.substring(1) : artifactPath;
         return cacheDir.resolve(normalized).normalize();
+    }
+
+    private static Path expandHome(String path) {
+        if (path.startsWith("~/") || path.equals("~")) {
+            return Path.of(System.getProperty("user.home"), path.substring(1));
+        }
+        return Path.of(path);
     }
 }
