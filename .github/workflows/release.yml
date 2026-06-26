@@ -29,12 +29,14 @@ jobs:
       - name: Package zip
         run: |
           VERSION=${GITHUB_REF_NAME#v}
-          mkdir dist
+          mkdir -p dist/config
           cp target/artifuse-${VERSION}.jar dist/artifuse.jar
           cp scripts/artifuse.sh dist/
           cp scripts/artifuse.bat dist/
           chmod +x dist/artifuse.sh
-          zip -j artifuse-${VERSION}.zip dist/artifuse.jar dist/artifuse.sh dist/artifuse.bat
+          cp config/application-sample.yml dist/config/
+          cp config/settings-sample.xml dist/config/
+          cd dist && zip -r ../artifuse-${VERSION}.zip .
 
       - name: Create GitHub release
         env:
