@@ -78,6 +78,10 @@ public class ArtifactoryUpstreamClient implements UpstreamClient {
             } else if (status == 404) {
                 log.info("Artifactory upstream [{}] returned 404 for {}", upstream.getId(), url);
                 return new UpstreamResult.NotFound();
+            } else if (status == 409) {
+                String message = "Artifactory upstream [" + upstream.getId() + "] returned 409 (policy mismatch) for " + url;
+                log.debug("{}", message);
+                return new UpstreamResult.PolicyMismatch(message);
             } else if (status == 410) {
                 log.info("Artifactory upstream [{}] returned 410 for {}", upstream.getId(), url);
                 return new UpstreamResult.Gone();

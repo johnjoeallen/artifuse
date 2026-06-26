@@ -108,6 +108,9 @@ public class ArtifactService {
                 log.warn("Upstream [{}] failed for artifact {}: {}", upstream.getId(), artifactPath, failure.message());
                 cacheService.recordFailure(artifactPath, upstream.getId(), upstream.getFailureTtl(), failure.message());
                 allGone = false;
+            } else if (result instanceof UpstreamResult.PolicyMismatch mismatch) {
+                log.debug("Upstream [{}] policy mismatch for artifact {}: {}", upstream.getId(), artifactPath, mismatch.message());
+                allGone = false;
             }
         }
 
@@ -133,6 +136,14 @@ public class ArtifactService {
         log.info("Fetching metadata: {}:{}", groupId, artifactId);
 
         String metadataPath = groupId.replace('.', '/') + "/" + artifactId + "/maven-metadata.xml";
+
+        if (cacheService.isCached(metadataPath)) {
+            log.debug("Cache hit for metadata: {}", metadataPath);
+            byte[] bytes = cacheService.readCached(metadataPath);
+            log.info("Returning cached metadata: {} ({} bytes)", metadataPath, bytes.length);
+            return new ServiceResult.Found(bytes, "application/xml");
+        }
+        log.debug("Cache miss for metadata: {}", metadataPath);
 
         List<UpstreamConfig> upstreams = upstreamRouter.route(
                 properties.getUpstreams(), metadataPath, cacheService);
@@ -171,6 +182,9 @@ public class ArtifactService {
                 log.warn("Upstream [{}] failed for metadata {}:{}: {}", upstream.getId(), groupId, artifactId, failure.message());
                 cacheService.recordFailure(metadataPath, upstream.getId(), upstream.getFailureTtl(), failure.message());
                 allGone = false;
+            } else if (result instanceof UpstreamResult.PolicyMismatch mismatch) {
+                log.debug("Upstream [{}] policy mismatch for metadata {}:{}: {}", upstream.getId(), groupId, artifactId, mismatch.message());
+                allGone = false;
             }
         }
 
@@ -201,6 +215,7 @@ public class ArtifactService {
         String xml = metadataWriter.write(metadata);
         byte[] bytes = xml.getBytes(StandardCharsets.UTF_8);
 
+        cacheService.writeCached(metadataPath, bytes);
         log.info("Returning merged metadata for {}:{} with {} versions", groupId, artifactId, uniqueVersions.size());
         return new ServiceResult.Found(bytes, "application/xml");
     }

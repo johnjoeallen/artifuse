@@ -24,4 +24,11 @@ public sealed interface UpstreamResult {
      * Upstream returned an error or was unreachable.
      */
     record Failure(String message) implements UpstreamResult {}
+
+    /**
+     * Upstream rejected the request due to a repository policy mismatch (e.g. HTTP 409
+     * from a snapshot-only repo when requesting a release artifact). Not a failure —
+     * no TTL is recorded.
+     */
+    record PolicyMismatch(String message) implements UpstreamResult {}
 }

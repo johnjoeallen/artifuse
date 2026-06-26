@@ -210,6 +210,23 @@ class ArtifactServiceTest {
     }
 
     @Test
+    void policyMismatchDoesNotRecordTtlAndContinues() {
+        when(cacheService.isCached(ARTIFACT_PATH)).thenReturn(false);
+        when(upstreamRouter.route(anyList(), eq(ARTIFACT_PATH), eq(cacheService)))
+                .thenReturn(List.of(centralUpstream, internalUpstream));
+        when(mavenClient.fetchArtifact(centralUpstream, ARTIFACT_PATH))
+                .thenReturn(new UpstreamResult.PolicyMismatch("policy mismatch"));
+        when(artifactoryClient.fetchArtifact(internalUpstream, ARTIFACT_PATH))
+                .thenReturn(new UpstreamResult.Success(ARTIFACT_BYTES, "application/java-archive"));
+
+        ServiceResult result = artifactService.fetchArtifact(ARTIFACT_PATH);
+
+        assertInstanceOf(ServiceResult.Found.class, result);
+        verify(cacheService, never()).recordFailure(eq(ARTIFACT_PATH), eq("central"), any(), any());
+        verify(cacheService, never()).recordGone(eq(ARTIFACT_PATH), eq("central"), any());
+    }
+
+    @Test
     void returns503WhenAllUpstreamsAreFailureSuppressed() {
         when(cacheService.isCached(ARTIFACT_PATH)).thenReturn(false);
         // Router returns empty list when all are suppressed

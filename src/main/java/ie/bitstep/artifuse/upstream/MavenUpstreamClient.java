@@ -77,6 +77,10 @@ public class MavenUpstreamClient implements UpstreamClient {
             } else if (status == 404) {
                 log.info("Upstream [{}] returned 404 for {}", upstreamId, url);
                 return new UpstreamResult.NotFound();
+            } else if (status == 409) {
+                String message = "Upstream [" + upstreamId + "] returned 409 (policy mismatch) for " + url;
+                log.debug("{}", message);
+                return new UpstreamResult.PolicyMismatch(message);
             } else if (status == 410) {
                 log.info("Upstream [{}] returned 410 for {}", upstreamId, url);
                 return new UpstreamResult.Gone();

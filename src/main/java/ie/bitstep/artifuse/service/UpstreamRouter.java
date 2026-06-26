@@ -1,6 +1,7 @@
 package ie.bitstep.artifuse.service;
 
 import ie.bitstep.artifuse.config.UpstreamConfig;
+import ie.bitstep.artifuse.model.ArtifactPathParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -36,9 +37,10 @@ public class UpstreamRouter {
         List<UpstreamConfig> result = new ArrayList<>();
         List<UpstreamConfig> remaining = new ArrayList<>();
 
-        // Sort all upstreams by configured order
+        // Sort all upstreams by configured order, then apply policy filtering
         List<UpstreamConfig> sorted = upstreams.stream()
                 .sorted(Comparator.comparingInt(UpstreamConfig::getOrder))
+                .filter(u -> isPolicyCompatible(u, artifactPath))
                 .toList();
 
         // If there's a known source that isn't suppressed, try it first
@@ -103,5 +105,27 @@ public class UpstreamRouter {
     private boolean isSuppressed(UpstreamConfig upstream, String artifactPath, CacheService cacheService) {
         return cacheService.isFailureSuppressed(artifactPath, upstream.getId())
                 || cacheService.isGoneSuppressed(artifactPath, upstream.getId());
+    }
+
+    /**
+     * Returns true if the upstream's release/snapshot policy is compatible with the artifact path.
+     * Metadata paths are never filtered — they may aggregate versions from both policies.
+     */
+    private boolean isPolicyCompatible(UpstreamConfig upstream, String artifactPath) {
+        if (artifactPath.endsWith("maven-metadata.xml")) {
+            return true;
+        }
+        if (ArtifactPathParser.isSnapshot(artifactPath)) {
+            if (!upstream.isSnapshots()) {
+                log.debug("Skipping release-only upstream [{}] for snapshot artifact: {}", upstream.getId(), artifactPath);
+                return false;
+            }
+        } else {
+            if (!upstream.isReleases()) {
+                log.debug("Skipping snapshot-only upstream [{}] for release artifact: {}", upstream.getId(), artifactPath);
+                return false;
+            }
+        }
+        return true;
     }
 }

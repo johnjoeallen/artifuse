@@ -34,6 +34,14 @@ public class ArtifactPathParser {
         }
     }
 
+    /**
+     * Returns true if the artifact path refers to a SNAPSHOT version.
+     * Metadata paths are never considered snapshots — they may contain both.
+     */
+    public static boolean isSnapshot(String path) {
+        return path.contains("-SNAPSHOT");
+    }
+
     private ParsedArtifactPath parseMetadataPath(String path) {
         // Remove the "maven-metadata.xml" suffix
         String withoutFilename = path.substring(0, path.length() - METADATA_FILENAME.length());

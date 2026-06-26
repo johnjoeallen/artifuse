@@ -20,20 +20,33 @@ artifuse:
       type: maven
       url: https://repo1.maven.org/maven2
       order: 10
+      releases: true
+      snapshots: false
       # Skip this upstream for an artifact for 10 minutes after any failure.
       failure-ttl: PT10M
       # Skip this upstream for an artifact for 6 hours after a 410 Gone response.
       gone-ttl: PT6H
 
-    # JFrog Artifactory — internal or hosted instance.
+    # JFrog Artifactory — release repository.
     # Replace the URL and repository name with your own values.
-    # If your Artifactory requires authentication, add credentials below.
-    - id: artifactory
+    - id: artifactory-release
       type: artifactory
       url: https://artifactory.example.com/artifactory
-      # The virtual or local repository to search.
-      repository: libs-release
+      repository: libs-release-local
       order: 20
+      releases: true
+      snapshots: false
+      failure-ttl: PT10M
+      gone-ttl: PT6H
+
+    # JFrog Artifactory — snapshot repository.
+    - id: artifactory-snapshot
+      type: artifactory
+      url: https://artifactory.example.com/artifactory
+      repository: libs-snapshot-local
+      order: 30
+      releases: false
+      snapshots: true
       failure-ttl: PT10M
       gone-ttl: PT6H
 

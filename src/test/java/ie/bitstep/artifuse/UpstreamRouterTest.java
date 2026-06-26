@@ -38,12 +38,16 @@ class UpstreamRouterTest {
         central.setType(UpstreamType.MAVEN);
         central.setUrl("https://repo1.maven.org/maven2");
         central.setOrder(10);
+        central.setReleases(true);
+        central.setSnapshots(false);
 
         internal = new UpstreamConfig();
         internal.setId("internal");
         internal.setType(UpstreamType.ARTIFACTORY);
         internal.setUrl("https://repo.company.com/artifactory");
         internal.setOrder(20);
+        internal.setReleases(false);
+        internal.setSnapshots(true);
     }
 
     @Test
@@ -52,15 +56,19 @@ class UpstreamRouterTest {
         when(cacheService.isFailureSuppressed(anyString(), anyString())).thenReturn(false);
         when(cacheService.isGoneSuppressed(anyString(), anyString())).thenReturn(false);
 
+        // Release artifact — only central (releases=true) is eligible
         List<UpstreamConfig> result = router.route(List.of(internal, central), "com/example/demo/1.0.0/demo.jar", cacheService);
 
-        assertEquals(2, result.size());
-        assertEquals("central", result.get(0).getId(), "Lower order (10) should be first");
-        assertEquals("internal", result.get(1).getId());
+        assertEquals(1, result.size());
+        assertEquals("central", result.get(0).getId(), "Only release-compatible upstream should be returned");
     }
 
     @Test
     void knownSource_goesFirst() {
+        // Both upstreams accept snapshots for this test
+        internal.setReleases(true);
+        central.setSnapshots(true);
+
         when(cacheService.getKnownSource(anyString())).thenReturn(Optional.of("internal"));
         when(cacheService.isFailureSuppressed(anyString(), anyString())).thenReturn(false);
         when(cacheService.isGoneSuppressed(anyString(), anyString())).thenReturn(false);
@@ -74,12 +82,12 @@ class UpstreamRouterTest {
 
     @Test
     void suppressedKnownSource_isSkipped() {
+        // Both accept releases so suppression is the only filter
+        internal.setReleases(true);
+
         when(cacheService.getKnownSource(anyString())).thenReturn(Optional.of("internal"));
-        // internal is failure-suppressed
-        when(cacheService.isFailureSuppressed(anyString(), anyString())).thenAnswer(inv -> {
-            String upstreamId = inv.getArgument(1);
-            return "internal".equals(upstreamId);
-        });
+        when(cacheService.isFailureSuppressed(anyString(), anyString())).thenAnswer(inv ->
+                "internal".equals(inv.getArgument(1)));
         when(cacheService.isGoneSuppressed(anyString(), anyString())).thenReturn(false);
 
         List<UpstreamConfig> result = router.route(List.of(central, internal), "com/example/demo/1.0.0/demo.jar", cacheService);
@@ -91,9 +99,9 @@ class UpstreamRouterTest {
     @Test
     void allSuppressed_returnsEmptyList() {
         when(cacheService.getKnownSource(anyString())).thenReturn(Optional.empty());
-        // isFailureSuppressed returns true, short-circuits isGoneSuppressed — no need to stub gone
         when(cacheService.isFailureSuppressed(anyString(), anyString())).thenReturn(true);
 
+        // Release artifact — only central is policy-compatible, and it's suppressed
         List<UpstreamConfig> result = router.route(List.of(central, internal), "com/example/demo/1.0.0/demo.jar", cacheService);
 
         assertTrue(result.isEmpty(), "All suppressed upstreams should result in empty list");
@@ -103,14 +111,37 @@ class UpstreamRouterTest {
     void goneSuppressedUpstream_isExcluded() {
         when(cacheService.getKnownSource(anyString())).thenReturn(Optional.empty());
         when(cacheService.isFailureSuppressed(anyString(), anyString())).thenReturn(false);
-        when(cacheService.isGoneSuppressed(anyString(), anyString())).thenAnswer(inv -> {
-            String upstreamId = inv.getArgument(1);
-            return "central".equals(upstreamId);
-        });
+        when(cacheService.isGoneSuppressed(anyString(), anyString())).thenAnswer(inv ->
+                "central".equals(inv.getArgument(1)));
 
+        // Release artifact — central is policy-compatible but gone-suppressed; internal is snapshot-only
         List<UpstreamConfig> result = router.route(List.of(central, internal), "com/example/demo/1.0.0/demo.jar", cacheService);
 
+        assertTrue(result.isEmpty(), "Policy-incompatible and gone-suppressed upstreams both excluded");
+    }
+
+    @Test
+    void snapshotArtifact_skipsReleaseOnlyUpstream() {
+        when(cacheService.getKnownSource(anyString())).thenReturn(Optional.empty());
+        when(cacheService.isFailureSuppressed(anyString(), anyString())).thenReturn(false);
+        when(cacheService.isGoneSuppressed(anyString(), anyString())).thenReturn(false);
+
+        List<UpstreamConfig> result = router.route(List.of(central, internal),
+                "com/example/demo/1.0.0-SNAPSHOT/demo-1.0.0-SNAPSHOT.jar", cacheService);
+
         assertEquals(1, result.size());
-        assertEquals("internal", result.get(0).getId());
+        assertEquals("internal", result.get(0).getId(), "Only snapshot-compatible upstream should be returned");
+    }
+
+    @Test
+    void metadataPath_triesAllUpstreams() {
+        when(cacheService.getKnownSource(anyString())).thenReturn(Optional.empty());
+        when(cacheService.isFailureSuppressed(anyString(), anyString())).thenReturn(false);
+        when(cacheService.isGoneSuppressed(anyString(), anyString())).thenReturn(false);
+
+        List<UpstreamConfig> result = router.route(List.of(central, internal),
+                "com/example/demo/maven-metadata.xml", cacheService);
+
+        assertEquals(2, result.size(), "Metadata requests should try all upstreams regardless of policy");
     }
 }

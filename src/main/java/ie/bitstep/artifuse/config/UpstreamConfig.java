@@ -9,6 +9,8 @@ public class UpstreamConfig {
     private String url;
     private String repository;
     private int order;
+    private boolean releases = true;
+    private boolean snapshots = true;
     private Duration failureTtl = Duration.ofMinutes(10);
     private Duration goneTtl = Duration.ofHours(6);
 
@@ -50,6 +52,22 @@ public class UpstreamConfig {
 
     public void setOrder(int order) {
         this.order = order;
+    }
+
+    public boolean isReleases() {
+        return releases;
+    }
+
+    public void setReleases(boolean releases) {
+        this.releases = releases;
+    }
+
+    public boolean isSnapshots() {
+        return snapshots;
+    }
+
+    public void setSnapshots(boolean snapshots) {
+        this.snapshots = snapshots;
     }
 
     public Duration getFailureTtl() {
