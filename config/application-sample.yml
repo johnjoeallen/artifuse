@@ -6,7 +6,7 @@
 # All durations use ISO-8601 format: PT10M = 10 minutes, PT6H = 6 hours, P1D = 1 day.
 
 server:
-  port: 8080
+  port: 9600
 
 artifuse:
   # Directory where artifact bytes are cached on disk.

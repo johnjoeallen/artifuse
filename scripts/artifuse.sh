@@ -18,15 +18,23 @@ fi
 ARTIFUSE_HOME="${HOME}/.artifuse"
 PASS_ARGS=()
 
-for arg in "$@"; do
-  if [ "$arg" = "--clean" ]; then
-    echo "Cleaning ArtiFuse cache and database..."
-    rm -rf "${ARTIFUSE_HOME}/cache"
-    rm -f "${ARTIFUSE_HOME}"/db.mv.db "${ARTIFUSE_HOME}"/db.trace.db
-    echo "Done."
-  else
-    PASS_ARGS+=("$arg")
-  fi
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --clean)
+      echo "Cleaning ArtiFuse cache and database..."
+      rm -rf "${ARTIFUSE_HOME}/cache"
+      rm -f "${ARTIFUSE_HOME}"/db.mv.db "${ARTIFUSE_HOME}"/db.trace.db
+      echo "Done."
+      ;;
+    --port)
+      shift
+      PASS_ARGS+=("--server.port=$1")
+      ;;
+    *)
+      PASS_ARGS+=("$1")
+      ;;
+  esac
+  shift
 done
 
 exec java -jar "$DIR/artifuse.jar" "${PASS_ARGS[@]}"

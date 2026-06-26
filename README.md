@@ -20,42 +20,111 @@ ArtiFuse sits in front of your upstream repositories — Maven Central, internal
 ## Requirements
 
 - Java 17+
-- Maven 3.8+
 
-## Quick start
+## Installation from zip
 
-```bash
-git clone https://github.com/your-org/artifuse.git
-cd artifuse
-cp config/application-sample.yml application.yml   # edit as needed
-mvn spring-boot:run
+Download the latest `artifuse-<version>.zip` from the [releases page](../../releases) and unzip it:
+
+```
+artifuse.jar
+artifuse.sh    # Linux / macOS
+artifuse.bat   # Windows
 ```
 
-The server starts on port 8080 by default.
+### Linux / macOS
 
-Point your Maven client at it:
+```bash
+unzip artifuse-<version>.zip -d artifuse
+cd artifuse
+chmod +x artifuse.sh    # if not already executable
+./artifuse.sh
+```
+
+### Windows
+
+```
+unzip artifuse-<version>.zip -d artifuse
+cd artifuse
+artifuse.bat
+```
+
+ArtiFuse starts on port **9600** by default. To use a different port:
+
+```bash
+./artifuse.sh --port 8080
+```
+
+To wipe the local cache and database before starting:
+
+```bash
+./artifuse.sh --clean
+```
+
+Both options can be combined:
+
+```bash
+./artifuse.sh --clean --port 8080
+```
+
+### Configuring upstreams
+
+Place an `application.yml` in the same directory as the script (or jar). A sample is included in this repository at [`config/application-sample.yml`](config/application-sample.yml).
+
+The server will pick up `application.yml` from the working directory automatically on startup.
+
+## Pointing Maven at ArtiFuse
+
+A sample `settings.xml` is provided at [`config/settings-sample.xml`](config/settings-sample.xml). Copy it to `~/.m2/settings.xml` (or merge it with your existing one) and adjust the port if needed.
+
+### Profile-based (recommended)
+
+Adds ArtiFuse as a repository alongside any repos declared in project poms:
 
 ```xml
-<!-- ~/.m2/settings.xml or your project pom.xml -->
-<repositories>
-  <repository>
+<profiles>
+  <profile>
     <id>artifuse</id>
-    <url>http://localhost:8080/repository/maven</url>
-  </repository>
-</repositories>
+    <repositories>
+      <repository>
+        <id>artifuse</id>
+        <url>http://localhost:9600/repository/maven</url>
+        <releases><enabled>true</enabled></releases>
+        <snapshots><enabled>true</enabled></snapshots>
+      </repository>
+    </repositories>
+  </profile>
+</profiles>
+<activeProfiles>
+  <activeProfile>artifuse</activeProfile>
+</activeProfiles>
+```
+
+### Mirror-based (full interception)
+
+Routes all Maven traffic through ArtiFuse regardless of what project poms declare. Useful for air-gapped environments or enforcing a single source of truth:
+
+```xml
+<mirrors>
+  <mirror>
+    <id>artifuse</id>
+    <url>http://localhost:9600/repository/maven</url>
+    <mirrorOf>*</mirrorOf>
+  </mirror>
+</mirrors>
 ```
 
 ## Configuration
 
-Configuration is standard Spring Boot YAML. The simplest approach is an `application.yml` in the working directory, which overrides the built-in defaults.
+Configuration is standard Spring Boot YAML. Place an `application.yml` in the working directory to override defaults.
 
-A sample configuration is provided at [`config/application-sample.yml`](config/application-sample.yml).
+A full sample is at [`config/application-sample.yml`](config/application-sample.yml).
 
 ### Top-level properties
 
 | Property | Description | Default |
 |---|---|---|
-| `artifuse.cache-dir` | Directory for cached artifact files | `./data/cache` |
+| `server.port` | HTTP port | `9600` |
+| `artifuse.cache-dir` | Directory for cached artifact files | `~/.artifuse/cache` |
 | `artifuse.upstreams` | List of upstream repository configurations | — |
 
 ### Upstream properties
@@ -113,7 +182,7 @@ Nexus variants all use the standard Maven HTTP driver. The type field is a label
 
 ### Metadata retrieval
 
-For paths ending in `maven-metadata.xml`, ArtiFuse queries all upstreams in parallel (sequentially in the current implementation), merges the version lists, deduplicates, and returns a single synthesised `maven-metadata.xml`.
+For paths ending in `maven-metadata.xml`, ArtiFuse queries all upstreams, merges the version lists, deduplicates, and returns a single synthesised `maven-metadata.xml`.
 
 For Artifactory upstreams, the JFrog versions search API (`/api/search/versions`) is called instead of trying to fetch `maven-metadata.xml` directly, and the result is converted to standard Maven metadata format.
 
@@ -127,30 +196,34 @@ Registered driver [MavenUpstreamClient] for upstream type [NEXUS]
 Registered driver [ArtifactoryUpstreamClient] for upstream type [ARTIFACTORY]
 ```
 
-## Building
+## Building from source
+
+Requirements: Java 17+, Maven 3.8+
 
 ```bash
-mvn package
+git clone https://github.com/your-org/artifuse.git
+cd artifuse
+mvn package -DskipTests
 ```
 
-Produces `target/artifuse-0.0.1-SNAPSHOT.jar`.
+Produces `target/artifuse-<version>.jar`.
 
 ```bash
-java -jar target/artifuse-0.0.1-SNAPSHOT.jar
+java -jar target/artifuse-<version>.jar
 ```
 
 Override config at runtime:
 
 ```bash
-java -jar target/artifuse-0.0.1-SNAPSHOT.jar \
-  --artifuse.cache-dir=/var/cache/artifuse \
-  --server.port=9090
+java -jar target/artifuse-<version>.jar \
+  --server.port=9600 \
+  --artifuse.cache-dir=/var/cache/artifuse
 ```
 
 Or point to an external config file:
 
 ```bash
-java -jar target/artifuse-0.0.1-SNAPSHOT.jar \
+java -jar target/artifuse-<version>.jar \
   --spring.config.location=file:/etc/artifuse/application.yml
 ```
 

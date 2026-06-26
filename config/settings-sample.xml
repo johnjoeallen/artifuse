@@ -10,7 +10,7 @@
       <repositories>
         <repository>
           <id>artifuse</id>
-          <url>http://localhost:8080/repository/maven</url>
+          <url>http://localhost:9600/repository/maven</url>
           <releases>
             <enabled>true</enabled>
           </releases>
@@ -22,7 +22,7 @@
       <pluginRepositories>
         <pluginRepository>
           <id>artifuse-plugins</id>
-          <url>http://localhost:8080/repository/maven</url>
+          <url>http://localhost:9600/repository/maven</url>
           <releases>
             <enabled>true</enabled>
           </releases>
@@ -48,7 +48,7 @@
     <mirror>
       <id>artifuse</id>
       <name>ArtiFuse</name>
-      <url>http://localhost:8080/repository/maven</url>
+      <url>http://localhost:9600/repository/maven</url>
       <mirrorOf>*</mirrorOf>
     </mirror>
   </mirrors>

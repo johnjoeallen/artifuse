@@ -1,3 +1,6 @@
+server:
+  port: 9600
+
 spring:
   datasource:
     url: jdbc:h2:file:./data/artifuse-db;AUTO_SERVER=TRUE

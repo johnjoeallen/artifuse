@@ -22,16 +22,29 @@ if %JAVA_MAJOR% LSS 17 (
 set ARTIFUSE_HOME=%USERPROFILE%\.artifuse
 set PASS_ARGS=
 
-for %%a in (%*) do (
-    if "%%a"=="--clean" (
-        echo Cleaning ArtiFuse cache and database...
-        if exist "%ARTIFUSE_HOME%\cache" rd /s /q "%ARTIFUSE_HOME%\cache"
-        if exist "%ARTIFUSE_HOME%\db.mv.db" del /f /q "%ARTIFUSE_HOME%\db.mv.db"
-        if exist "%ARTIFUSE_HOME%\db.trace.db" del /f /q "%ARTIFUSE_HOME%\db.trace.db"
-        echo Done.
-    ) else (
-        set PASS_ARGS=!PASS_ARGS! %%a
-    )
+:loop
+if "%~1"=="" goto endloop
+
+if "%~1"=="--clean" (
+    echo Cleaning ArtiFuse cache and database...
+    if exist "%ARTIFUSE_HOME%\cache" rd /s /q "%ARTIFUSE_HOME%\cache"
+    if exist "%ARTIFUSE_HOME%\db.mv.db" del /f /q "%ARTIFUSE_HOME%\db.mv.db"
+    if exist "%ARTIFUSE_HOME%\db.trace.db" del /f /q "%ARTIFUSE_HOME%\db.trace.db"
+    echo Done.
+    shift
+    goto loop
 )
 
+if "%~1"=="--port" (
+    set PASS_ARGS=!PASS_ARGS! --server.port=%~2
+    shift
+    shift
+    goto loop
+)
+
+set PASS_ARGS=!PASS_ARGS! %~1
+shift
+goto loop
+
+:endloop
 java -jar "%~dp0artifuse.jar" %PASS_ARGS%
